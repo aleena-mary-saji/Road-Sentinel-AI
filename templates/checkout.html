@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+{% block title %}Checkout Secure Payment - RoadSentinel AI{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Payment Gateway</div>
+  <h1>Secure Vehicle Rental Payment</h1>
+  <p>Please complete your payment of ₹{{ "{:.2f}".format(booking.TotalCost) }} to confirm your reservation for {{ booking.vehicle.Make }} {{ booking.vehicle.Model }}.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2rem; align-items: start; margin-top: 1rem;">
+  <!-- Order Summary Card -->
+  <div class="card" style="border: 1px solid var(--border-soft); background: var(--surface);">
+    <h3 style="color: var(--accent); margin-bottom: 1.2rem;">Order Summary</h3>
+    
+    <!-- Vehicle Summary Info -->
+    <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-soft); padding-bottom: 1rem;">
+      <div style="width: 70px; height: 50px; background: var(--surface-2); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--border);">
+        {% if booking.vehicle.ImageUrl %}
+          <img src="{{ booking.vehicle.ImageUrl }}" alt="{{ booking.vehicle.Make }}" style="width: 100%; height: 100%; object-fit: cover;">
+        {% else %}
+          <span style="font-size: 1.5rem; color: var(--text-faint);">🚗</span>
+        {% endif %}
+      </div>
+      <div>
+        <h4 style="margin: 0; font-size: 1.1rem; color: var(--text);">{{ booking.vehicle.Make }} {{ booking.vehicle.Model }}</h4>
+        <small style="color: var(--text-muted); font-family: var(--font-mono);">Plate: {{ booking.vehicle.LicensePlate }}</small>
+      </div>
+    </div>
+
+    <!-- Pricing list -->
+    <div style="display: flex; flex-direction: column; gap: 0.6rem; font-size: 0.9rem; margin-bottom: 1.5rem;">
+      <div style="display: flex; justify-content: space-between;">
+        <span class="muted">Daily Rate</span>
+        <span style="color: var(--text); font-family: var(--font-mono);">₹{{ "{:.2f}".format(booking.vehicle.DailyRate) }} / day</span>
+      </div>
+      <div style="display: flex; justify-content: space-between;">
+        <span class="muted">Rental Duration</span>
+        {% set duration = booking.EndDate - booking.StartDate %}
+        <span style="color: var(--text);">{{ duration.days + 1 }} day(s)</span>
+      </div>
+      <div style="display: flex; justify-content: space-between;">
+        <span class="muted">Delivery Location</span>
+        <span style="color: var(--text);">{{ booking.DeliveryLocation or 'Main Branch' }}</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; border-top: 1px dashed var(--border); padding-top: 1rem; margin-top: 0.5rem;">
+        <strong style="color: var(--text);">Total Amount</strong>
+        <strong style="color: var(--good); font-family: var(--font-mono); font-size: 1.3rem;">₹{{ "{:.2f}".format(booking.TotalCost) }}</strong>
+      </div>
+    </div>
+
+    <div style="font-size: 0.75rem; color: var(--text-faint); display: flex; align-items: center; gap: 0.4rem; justify-content: center; background: var(--surface-2); padding: 0.5rem; border-radius: var(--radius-sm);">
+      🔒 SSL Secured 256-bit Encrypted Transaction
+    </div>
+  </div>
+
+  <!-- Payment Selection Card -->
+  <div class="card" style="border: 1px solid var(--border); background: var(--surface); padding: 2rem; position: relative;">
+    
+    <!-- Tab Controls -->
+    <div style="display: flex; gap: 0.5rem; border-bottom: 1px solid var(--border-soft); padding-bottom: 1rem; margin-bottom: 1.5rem;">
+      <button type="button" class="btn tab-btn active" id="tab-card-btn" style="flex: 1; padding: 0.65rem; border-radius: var(--radius-sm); font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 0.4rem;">
+        💳 Card Payment
+      </button>
+      <button type="button" class="btn tab-btn" id="tab-upi-btn" style="flex: 1; padding: 0.65rem; border-radius: var(--radius-sm); font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 0.4rem; background: transparent; border: 1px solid var(--border); color: var(--text-muted);">
+        📱 UPI Payment
+      </button>
+    </div>
+
+    <!-- Hidden real submission form -->
+    <form id="payment-form" action="{{ url_for('rentals.payment_success', booking_id=booking.BookingId) }}" method="POST">
+      <!-- Card Section -->
+      <div id="card-payment-section" style="display: flex; flex-direction: column; gap: 1.25rem;">
+        <div class="field">
+          <label for="cardholder-name" style="font-weight: 600;">Cardholder Name</label>
+          <input type="text" id="cardholder-name" placeholder="e.g. John Doe" required style="width: 100%;">
+        </div>
+
+        <div class="field">
+          <label for="card-number" style="font-weight: 600;">Card Number</label>
+          <input type="text" id="card-number" placeholder="1234 5678 9101 1121" maxlength="19" required style="width: 100%; font-family: var(--font-mono);">
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <div class="field">
+            <label for="card-expiry" style="font-weight: 600;">Expiry Date</label>
+            <input type="text" id="card-expiry" placeholder="MM/YY" maxlength="5" required style="width: 100%; text-align: center; font-family: var(--font-mono);">
+          </div>
+          <div class="field">
+            <label for="card-cvv" style="font-weight: 600;">CVV</label>
+            <input type="password" id="card-cvv" placeholder="•••" maxlength="3" required style="width: 100%; text-align: center; font-family: var(--font-mono);">
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="btn-pay-card" style="margin-top: 0.5rem; background: var(--good); border-color: var(--good); color: #fff; width: 100%;">
+          Pay ₹{{ "{:.2f}".format(booking.TotalCost) }} Securely
+        </button>
+      </div>
+
+      <!-- UPI Section -->
+      <div id="upi-payment-section" style="display: none; flex-direction: column; gap: 1.25rem; align-items: center;">
+        <div style="background: white; padding: 1rem; border-radius: var(--radius); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(0,0,0,0.2); border: 2px solid var(--accent); margin-bottom: 0.5rem;">
+          <!-- Custom Premium Mock QR Code -->
+          <svg width="150" height="150" viewBox="0 0 100 100" style="background: white;">
+            <!-- Outer borders -->
+            <rect x="5" y="5" width="20" height="20" fill="#1f4ba8"/>
+            <rect x="8" y="8" width="14" height="14" fill="white"/>
+            <rect x="11" y="11" width="8" height="8" fill="#1f4ba8"/>
+
+            <rect x="75" y="5" width="20" height="20" fill="#1f4ba8"/>
+            <rect x="78" y="8" width="14" height="14" fill="white"/>
+            <rect x="81" y="11" width="8" height="8" fill="#1f4ba8"/>
+
+            <rect x="5" y="75" width="20" height="20" fill="#1f4ba8"/>
+            <rect x="8" y="78" width="14" height="14" fill="white"/>
+            <rect x="11" y="81" width="8" height="8" fill="#1f4ba8"/>
+
+            <!-- Center brand mark -->
+            <rect x="42" y="42" width="16" height="16" fill="#ffc857" rx="3" ry="3"/>
+            <text x="50" y="52" font-size="8" font-family="sans-serif" font-weight="bold" fill="#10141b" text-anchor="middle">RS</text>
+
+            <!-- Random noise representation -->
+            <rect x="35" y="10" width="8" height="5" fill="#10141b"/>
+            <rect x="50" y="15" width="12" height="4" fill="#10141b"/>
+            <rect x="65" y="8" width="6" height="6" fill="#10141b"/>
+            <rect x="10" y="35" width="5" height="10" fill="#10141b"/>
+            <rect x="20" y="50" width="8" height="8" fill="#10141b"/>
+            <rect x="15" y="65" width="12" height="5" fill="#10141b"/>
+            <rect x="35" y="75" width="6" height="15" fill="#10141b"/>
+            <rect x="50" y="80" width="14" height="6" fill="#10141b"/>
+            <rect x="70" y="65" width="8" height="8" fill="#10141b"/>
+            <rect x="75" y="45" width="15" height="6" fill="#10141b"/>
+            <rect x="65" y="30" width="6" height="12" fill="#10141b"/>
+          </svg>
+        </div>
+        
+        <div style="text-align: center; margin-bottom: 0.5rem;">
+          <p style="margin: 0; font-size: 0.85rem; color: var(--text); font-weight: 500;">Scan QR Code using Google Pay, PhonePe, or Paytm</p>
+          <small style="color: var(--text-faint); font-family: var(--font-mono);">merchant@roadsentinel</small>
+        </div>
+
+        <div style="width: 100%; border-top: 1px solid var(--border-soft); padding-top: 1rem;" class="field">
+          <label for="upi-id" style="font-weight: 600; text-align: left; display: block;">Or enter UPI ID</label>
+          <input type="text" id="upi-id" placeholder="username@upi" style="width: 100%; font-family: var(--font-mono);">
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="btn-pay-upi" style="background: var(--good); border-color: var(--good); color: #fff; width: 100%;">
+          I Have Paid (Verify UPI)
+        </button>
+      </div>
+    </form>
+
+    <!-- Overlay loading animation (hidden initially) -->
+    <div id="payment-overlay" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(24, 31, 41, 0.95); border-radius: var(--radius); flex-direction: column; align-items: center; justify-content: center; z-index: 100;">
+      <!-- CSS Spinner -->
+      <div class="spinner" style="width: 50px; height: 50px; border: 4px solid var(--border); border-top-color: var(--good); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 1.5rem;"></div>
+      <h3 style="color: var(--text); margin-bottom: 0.5rem; text-transform: none; letter-spacing: 0;">Authorizing Transaction...</h3>
+      <p style="color: var(--text-muted); font-size: 0.88rem; margin: 0;">Securing contact with your bank. Do not close or refresh this page.</p>
+    </div>
+  </div>
+</div>
+
+<style>
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const cardTab = document.getElementById("tab-card-btn");
+  const upiTab = document.getElementById("tab-upi-btn");
+  const cardSection = document.getElementById("card-payment-section");
+  const upiSection = document.getElementById("upi-payment-section");
+  
+  const cardNameInput = document.getElementById("cardholder-name");
+  const cardNumberInput = document.getElementById("card-number");
+  const cardExpiryInput = document.getElementById("card-expiry");
+  const cardCvvInput = document.getElementById("card-cvv");
+  const upiIdInput = document.getElementById("upi-id");
+  
+  const paymentForm = document.getElementById("payment-form");
+  const paymentOverlay = document.getElementById("payment-overlay");
+
+  // Tab switching logic
+  cardTab.addEventListener("click", function() {
+    cardTab.classList.add("active");
+    cardTab.style.background = "var(--surface-2)";
+    cardTab.style.border = "none";
+    cardTab.style.color = "var(--text)";
+    
+    upiTab.classList.remove("active");
+    upiTab.style.background = "transparent";
+    upiTab.style.border = "1px solid var(--border)";
+    upiTab.style.color = "var(--text-muted)";
+    
+    cardSection.style.display = "flex";
+    upiSection.style.display = "none";
+    
+    // Toggle validation rules
+    cardNameInput.required = true;
+    cardNumberInput.required = true;
+    cardExpiryInput.required = true;
+    cardCvvInput.required = true;
+    upiIdInput.required = false;
+  });
+
+  upiTab.addEventListener("click", function() {
+    upiTab.classList.add("active");
+    upiTab.style.background = "var(--surface-2)";
+    upiTab.style.border = "none";
+    upiTab.style.color = "var(--text)";
+    
+    cardTab.classList.remove("active");
+    cardTab.style.background = "transparent";
+    cardTab.style.border = "1px solid var(--border)";
+    cardTab.style.color = "var(--text-muted)";
+    
+    cardSection.style.display = "none";
+    upiSection.style.display = "flex";
+    
+    // Toggle validation rules
+    cardNameInput.required = false;
+    cardNumberInput.required = false;
+    cardExpiryInput.required = false;
+    cardCvvInput.required = false;
+    upiIdInput.required = true;
+  });
+
+  // Credit Card Number Auto-formatting
+  cardNumberInput.addEventListener("input", function(e) {
+    let value = e.target.value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
+    let matches = value.match(/\d{4,16}/g);
+    let match = matches && matches[0] || '';
+    let parts = [];
+
+    for (let i=0, len=match.length; i<len; i+=4) {
+      parts.push(match.substring(i, i+4));
+    }
+
+    if (parts.length > 0) {
+      e.target.value = parts.join(' ');
+    } else {
+      e.target.value = value;
+    }
+  });
+
+  // Expiry Date Auto-formatting
+  cardExpiryInput.addEventListener("input", function(e) {
+    let value = e.target.value.replace(/[^0-9]/g, '');
+    if (value.length >= 2) {
+      e.target.value = value.substring(0, 2) + '/' + value.substring(2, 4);
+    } else {
+      e.target.value = value;
+    }
+  });
+
+  // Intercept form submission and simulate loading
+  paymentForm.addEventListener("submit", function(e) {
+    e.preventDefault();
+    
+    // Show premium authorization overlay
+    paymentOverlay.style.display = "flex";
+    
+    // Simulate transaction processing (1.5 seconds)
+    setTimeout(function() {
+      // Actually submit the form programmatically to complete transition
+      paymentForm.submit();
+    }, 1500);
+  });
+});
+</script>
+{% endblock %}

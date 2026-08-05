@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Road Damages - RoadSentinel AI{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Admin</div>
+  <h1>Road damages</h1>
+  <p>Every damage report across all users, most recent first.</p>
+</div>
+
+{% if records %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Type</th><th>Severity</th><th>Location</th><th>Detected</th></tr>
+    </thead>
+    <tbody>
+      {% for d in records %}
+      <tr>
+        <td>{{ d.DamageType|capitalize }}</td>
+        <td>
+          <span class="badge" style="background: {{ 'var(--bad-bg)' if d.Severity == 'High' else ('var(--accent-dim)' if d.Severity == 'Medium' else 'var(--surface-2)') }}; color: {{ 'var(--bad)' if d.Severity == 'High' else ('var(--accent)' if d.Severity == 'Medium' else 'var(--text-muted)') }};">{{ d.Severity }}</span>
+        </td>
+        <td class="muted">
+          {% if d.Latitude and d.Longitude %}
+            <a href="https://maps.google.com/?q={{ d.Latitude }},{{ d.Longitude }}" target="_blank">{{ "%.5f"|format(d.Latitude) }}, {{ "%.5f"|format(d.Longitude) }}</a>
+          {% else %}
+            Not recorded
+          {% endif %}
+        </td>
+        <td class="muted">{{ d.DetectionDate.strftime('%d %b %Y, %H:%M') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="table-wrap">
+  <div class="empty-state">No road damage reports yet.</div>
+</div>
+{% endif %}
+{% endblock %}

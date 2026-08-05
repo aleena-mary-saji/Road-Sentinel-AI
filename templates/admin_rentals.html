@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+{% block title %}Admin Rental Management - RoadSentinel AI{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Admin</div>
+  <h1>Rental Management</h1>
+  <p>Manage fleet vehicles, monitor reservations, and handle customer check-out/check-in operations.</p>
+</div>
+
+<!-- Rental Financial Dashboard -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
+  <div class="card" style="border: 1px solid var(--border-soft); background: var(--surface); display: flex; align-items: center; gap: 1rem; padding: 1.25rem;">
+    <div style="font-size: 2.2rem; background: var(--good-bg); color: var(--good); width: 50px; height: 50px; border-radius: var(--radius); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: bold;">
+      ₹
+    </div>
+    <div>
+      <div style="font-size: 0.78rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; letter-spacing: 0.05em;">Total Revenue</div>
+      <div style="font-family: var(--font-mono); font-size: 1.45rem; font-weight: 700; color: var(--good); margin-top: 0.15rem;">₹{{ "{:.2f}".format(total_revenue) }}</div>
+    </div>
+  </div>
+
+  <div class="card" style="border: 1px solid var(--border-soft); background: var(--surface); display: flex; align-items: center; gap: 1rem; padding: 1.25rem;">
+    <div style="font-size: 1.8rem; background: var(--plate-blue); color: white; width: 50px; height: 50px; border-radius: var(--radius); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: bold;">
+      💳
+    </div>
+    <div>
+      <div style="font-size: 0.78rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; letter-spacing: 0.05em;">Online Revenue</div>
+      <div style="font-family: var(--font-mono); font-size: 1.45rem; font-weight: 700; color: var(--text); margin-top: 0.15rem;">₹{{ "{:.2f}".format(online_revenue) }}</div>
+    </div>
+  </div>
+
+  <div class="card" style="border: 1px solid var(--border-soft); background: var(--surface); display: flex; align-items: center; gap: 1rem; padding: 1.25rem;">
+    <div style="font-size: 1.8rem; background: var(--accent-dim); color: var(--accent); width: 50px; height: 50px; border-radius: var(--radius); display: flex; align-items: center; justify-content: center;">
+      💵
+    </div>
+    <div>
+      <div style="font-size: 0.78rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; letter-spacing: 0.05em;">COD Revenue</div>
+      <div style="font-family: var(--font-mono); font-size: 1.45rem; font-weight: 700; color: var(--text); margin-top: 0.15rem;">₹{{ "{:.2f}".format(cod_revenue) }}</div>
+    </div>
+  </div>
+
+  <div class="card" style="border: 1px solid var(--border-soft); background: var(--surface); display: flex; align-items: center; gap: 1rem; padding: 1.25rem;">
+    <div style="font-size: 1.8rem; background: var(--bad-bg); color: var(--bad); width: 50px; height: 50px; border-radius: var(--radius); display: flex; align-items: center; justify-content: center;">
+      ⏳
+    </div>
+    <div>
+      <div style="font-size: 0.78rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; letter-spacing: 0.05em;">Pending Revenue</div>
+      <div style="font-family: var(--font-mono); font-size: 1.45rem; font-weight: 700; color: var(--bad); margin-top: 0.15rem;">₹{{ "{:.2f}".format(pending_revenue) }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="capture-grid" style="margin-bottom: 2.5rem;">
+  <!-- Add Vehicle Form -->
+  <div class="card">
+    <h3>Add Vehicle to Fleet</h3>
+    <p style="margin-bottom: 1.25rem; font-size: 0.88rem;">Add a new vehicle to the rental directory.</p>
+    
+    <form action="{{ url_for('rentals.add_vehicle') }}" method="POST" enctype="multipart/form-data">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem;">
+        <div class="field">
+          <label for="car-make">Make / Brand</label>
+          <input type="text" id="car-make" name="make" placeholder="e.g. BMW" required>
+        </div>
+        <div class="field">
+          <label for="car-model">Model</label>
+          <input type="text" id="car-model" name="model" placeholder="e.g. i4 M50" required>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem;">
+        <div class="field">
+          <label for="car-year">Year</label>
+          <input type="number" id="car-year" name="year" min="1990" max="2027" placeholder="e.g. 2024" required>
+        </div>
+        <div class="field">
+          <label for="car-plate">License Plate</label>
+          <input type="text" id="car-plate" name="license_plate" placeholder="e.g. DL01AB9999" style="text-transform: uppercase;" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="car-rate">Daily Rental Rate (₹)</label>
+        <input type="number" id="car-rate" name="daily_rate" min="0" step="0.01" placeholder="e.g. 85.00" required>
+      </div>
+
+      <div class="field">
+        <label for="car-image">Vehicle Image (Optional)</label>
+        <input type="file" id="car-image" name="vehicle_image" accept="image/*">
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem;">Add Vehicle</button>
+    </form>
+  </div>
+
+  <!-- Fleet Table -->
+  <div class="card" style="display: flex; flex-direction: column;">
+    <h3>Rental Fleet</h3>
+    <p style="margin-bottom: 1.25rem; font-size: 0.88rem;">Current vehicle fleet list.</p>
+
+    <div class="table-wrap" style="flex: 1; border: 1px solid var(--border-soft); max-height: 420px; overflow-y: auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Vehicle</th>
+            <th>Plate</th>
+            <th>Daily Rate</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v in vehicles %}
+          <tr>
+            <td>
+              <strong>{{ v.Make }} {{ v.Model }}</strong>
+              <div class="muted">{{ v.Year }}</div>
+            </td>
+            <td><code style="color: var(--accent); font-family: var(--font-mono);">{{ v.LicensePlate }}</code></td>
+            <td style="font-family: var(--font-mono); font-weight: 600;">₹{{ "{:.2f}".format(v.DailyRate) }}</td>
+            <td>
+              {% if v.Status == 'Available' %}
+                <span class="badge" style="background: var(--good-bg); color: var(--good);">Available</span>
+              {% elif v.Status == 'Rented' %}
+                <span class="badge" style="background: var(--accent-dim); color: var(--accent);">Rented</span>
+              {% else %}
+                <span class="badge" style="background: var(--bad-bg); color: var(--bad);">Maint.</span>
+              {% endif %}
+            </td>
+            <td>
+              <form action="{{ url_for('rentals.delete_vehicle', vehicle_id=v.VehicleId) }}" method="POST" style="margin: 0;">
+                <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Delete {{ v.Make }} {{ v.Model }}?');" style="padding: 0.25rem 0.5rem;">
+                  Delete
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Bookings List Table -->
+<h3 style="margin-bottom: 0.8rem;">All Rental Reservations &amp; Bookings</h3>
+{% if bookings %}
+<div class="table-wrap" style="margin-bottom: 2rem;">
+  <table>
+    <thead>
+      <tr>
+        <th>Customer</th>
+        <th>Vehicle</th>
+        <th>Delivery Location</th>
+        <th>Dates</th>
+        <th>Total Cost</th>
+        <th>Payment Details</th>
+        <th>Booking Status &amp; Time Tracking</th>
+        <th>Operation Controls</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in bookings %}
+      <tr>
+        <td><strong>{{ b.user.Username }}</strong></td>
+        <td>
+          <strong>{{ b.vehicle.Make }} {{ b.vehicle.Model }}</strong>
+          <div style="font-size: 0.75rem; color: var(--text-faint); font-family: var(--font-mono);">Plate: {{ b.vehicle.LicensePlate }}</div>
+        </td>
+        <td>
+          <strong style="color: var(--text);">{{ b.DeliveryLocation or 'Main Branch' }}</strong>
+          {% if b.Status == 'Active' %}
+            <div style="font-size: 0.72rem; color: var(--good); font-weight: 600;">(Keys Handed Over)</div>
+          {% endif %}
+        </td>
+        <td class="muted">
+          {{ b.StartDate.strftime('%d %b %Y') }} to {{ b.EndDate.strftime('%d %b %Y') }}
+          {% set duration = b.EndDate - b.StartDate %}
+          <div style="font-size: 0.75rem; color: var(--text-faint);">({{ duration.days + 1 }} day(s))</div>
+        </td>
+        <td style="color: var(--good); font-family: var(--font-mono); font-weight: 600;">
+          ₹{{ "{:.2f}".format(b.TotalCost) }}
+        </td>
+        <td>
+          <div style="font-size: 0.85rem; color: var(--text); font-weight: 500;">
+            {{ b.PaymentMode or 'Cash on Delivery' }}
+          </div>
+          <div style="margin-top: 0.25rem;">
+            {% if b.PaymentStatus == 'Paid' %}
+              <span class="badge" style="background: var(--good-bg); color: var(--good); padding: 0.15rem 0.4rem; font-size: 0.72rem; display: inline-block;">Paid</span>
+            {% else %}
+              <span class="badge" style="background: var(--bad-bg); color: var(--bad); padding: 0.15rem 0.4rem; font-size: 0.72rem; display: inline-block;">Unpaid</span>
+            {% endif %}
+          </div>
+        </td>
+        <td>
+          {% if b.Status == 'Pending Payment' %}
+            <span class="badge" style="background: var(--bad-bg); color: var(--bad);">Pending Payment</span>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.3rem;">
+              ⏳ Awaiting User checkout
+            </div>
+          {% elif b.Status == 'Reserved' %}
+            <span class="badge" style="background: var(--accent-dim); color: var(--accent);">Reserved</span>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.3rem; font-family: var(--font-sans);">
+              ⏳ {{ b.time_tracking_info.status_text }}
+            </div>
+          {% elif b.Status == 'Active' %}
+            <span class="badge" style="background: var(--plate-blue); color: #fff;">Active</span>
+            <div style="font-size: 0.72rem; color: var(--accent); margin-top: 0.3rem; font-weight: 600; font-family: var(--font-sans);">
+              🚀 {{ b.time_tracking_info.status_text }}
+            </div>
+            <div style="font-size: 0.68rem; color: var(--text-faint); margin-top: 0.1rem;">
+              Handover: {{ b.HandoverTime.strftime('%d %b, %H:%M') if b.HandoverTime else 'N/A' }}
+            </div>
+            <div style="font-size: 0.68rem; color: {% if b.time_tracking_info.overdue %}var(--bad){% else %}var(--good){% endif %}; font-weight: 500; margin-top: 0.1rem;">
+              🕒 {{ b.time_tracking_info.elapsed_text }}
+            </div>
+          {% elif b.Status == 'Completed' %}
+            <span class="badge" style="background: var(--good-bg); color: var(--good);">Completed</span>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.3rem; font-weight: 600; font-family: var(--font-sans);">
+              ✅ {{ b.time_tracking_info.duration_text }}
+            </div>
+            <div style="font-size: 0.68rem; color: var(--text-faint); margin-top: 0.1rem;">
+              Out: {{ b.HandoverTime.strftime('%d %b, %H:%M') if b.HandoverTime else 'N/A' }}
+            </div>
+            <div style="font-size: 0.68rem; color: var(--text-faint);">
+              In: {{ b.ReturnTime.strftime('%d %b, %H:%M') if b.ReturnTime else 'N/A' }}
+            </div>
+          {% else %}
+            <span class="badge" style="background: var(--bad-bg); color: var(--bad);">Cancelled</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if b.Status == 'Pending Payment' %}
+            <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+              <span class="muted" style="font-size: 0.8rem; display: block; margin-bottom: 0.2rem;">Awaiting Checkout</span>
+              <form action="{{ url_for('rentals.update_booking_status', booking_id=b.BookingId) }}" method="POST" style="margin: 0;">
+                <input type="hidden" name="status" value="Cancelled">
+                <button type="submit" class="btn btn-secondary btn-sm" style="color: var(--bad); border-color: var(--bad); width: 100%;">
+                  Cancel
+                </button>
+              </form>
+            </div>
+          {% elif b.Status == 'Reserved' %}
+            <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+              <div style="display: flex; gap: 0.4rem;">
+                <form action="{{ url_for('rentals.update_booking_status', booking_id=b.BookingId) }}" method="POST" style="margin: 0;">
+                  <input type="hidden" name="status" value="Active">
+                  <button type="submit" class="btn btn-primary btn-sm" style="background: var(--plate-blue); color: #fff;">
+                    Hand-over Keys
+                  </button>
+                </form>
+                <form action="{{ url_for('rentals.update_booking_status', booking_id=b.BookingId) }}" method="POST" style="margin: 0;">
+                  <input type="hidden" name="status" value="Cancelled">
+                  <button type="submit" class="btn btn-secondary btn-sm" style="color: var(--bad); border-color: var(--bad);">
+                    Cancel
+                  </button>
+                </form>
+              </div>
+              {% if b.PaymentStatus != 'Paid' %}
+                <form action="{{ url_for('rentals.mark_paid', booking_id=b.BookingId) }}" method="POST" style="margin: 0;">
+                  <button type="submit" class="btn btn-secondary btn-sm" style="border-color: var(--good); color: var(--good); width: 100%;">
+                    Mark Paid
+                  </button>
+                </form>
+              {% endif %}
+            </div>
+          {% elif b.Status == 'Active' %}
+            <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+              {% if b.PaymentStatus == 'Paid' %}
+                <form action="{{ url_for('rentals.update_booking_status', booking_id=b.BookingId) }}" method="POST" style="margin: 0;">
+                  <input type="hidden" name="status" value="Completed">
+                  <button type="submit" class="btn btn-secondary btn-sm" style="border-color: var(--good); color: var(--good); width: 100%;">
+                    Collect Vehicle
+                  </button>
+                </form>
+              {% else %}
+                <button class="btn btn-secondary btn-sm" disabled style="opacity: 0.6; cursor: not-allowed; width: 100%;" title="Mark Paid first">
+                  Collect Vehicle (Awaiting Payment)
+                </button>
+              {% endif %}
+              {% if b.PaymentStatus != 'Paid' %}
+                <form action="{{ url_for('rentals.mark_paid', booking_id=b.BookingId) }}" method="POST" style="margin: 0;">
+                  <button type="submit" class="btn btn-secondary btn-sm" style="border-color: var(--good); color: var(--good); width: 100%;">
+                    Mark Paid
+                  </button>
+                </form>
+              {% endif %}
+            </div>
+          {% else %}
+            <span class="muted">-</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="table-wrap" style="margin-bottom: 2rem;">
+  <div class="empty-state">No bookings recorded in the system.</div>
+</div>
+{% endif %}
+
+{% endblock %}

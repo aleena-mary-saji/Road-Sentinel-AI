@@ -1,0 +1,761 @@
+{% extends "base.html" %}
+{% block title %}Admin Parking Overview - RoadSentinel AI{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Admin</div>
+  <h1>Parking Overview</h1>
+  <p>Track current parking lot status, manage locations, and handle billing.</p>
+</div>
+
+<!-- Stats Row -->
+<div class="stat-row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+  <div class="stat-card" style="background: var(--surface); border: 1px solid var(--border-soft); padding: 1rem; margin: 0;">
+    <div class="num" style="font-size: 1.5rem;">{{ total_spots }}</div>
+    <div class="label" style="font-size: 0.72rem;">Total Spots</div>
+  </div>
+  <div class="stat-card" style="background: var(--surface); border: 1px solid var(--border-soft); padding: 1rem; margin: 0;">
+    <div class="num" style="font-size: 1.5rem; color: {{ 'var(--accent)' if occupied_spots > 0 else 'var(--text-muted)' }};">{{ occupied_spots }}</div>
+    <div class="label" style="font-size: 0.72rem;">Occupied Spots</div>
+  </div>
+  <div class="stat-card" style="background: var(--surface); border: 1px solid var(--border-soft); padding: 1rem; margin: 0;">
+    <div class="num" style="font-size: 1.5rem; color: var(--good);">₹{{ "{:.2f}".format(total_earnings) }}</div>
+    <div class="label" style="font-size: 0.72rem;">Total Revenue</div>
+  </div>
+  <div class="stat-card" style="background: var(--surface); border: 1px solid var(--border-soft); padding: 1rem; margin: 0;">
+    <div class="num" style="font-size: 1.5rem; color: var(--text);">₹{{ "{:.2f}".format(online_earnings) }}</div>
+    <div class="label" style="font-size: 0.72rem;">Online Payments</div>
+  </div>
+  <div class="stat-card" style="background: var(--surface); border: 1px solid var(--border-soft); padding: 1rem; margin: 0;">
+    <div class="num" style="font-size: 1.5rem; color: var(--text);">₹{{ "{:.2f}".format(cash_earnings) }}</div>
+    <div class="label" style="font-size: 0.72rem;">In Hand Cash</div>
+  </div>
+  <div class="stat-card" style="background: var(--surface); border: 1px solid var(--border-soft); padding: 1rem; margin: 0;">
+    <div class="num" style="font-size: 1.5rem; color: var(--bad);">₹{{ "{:.2f}".format(pending_earnings) }}</div>
+    <div class="label" style="font-size: 0.72rem;">Pending Cash</div>
+  </div>
+</div>
+
+<!-- Hierarchy Setup Forms -->
+<h3 style="margin-bottom: 0.8rem;">Location &amp; Vehicle Management (Hierarchical Setup)</h3>
+<div class="setup-grid">
+  <!-- Create Location Card -->
+  <div class="card">
+    <h4>1. Create Location</h4>
+    <p style="margin-bottom: 1rem; font-size: 0.82rem; color: var(--text-muted);">Define allowed vehicles and hourly tariffs.</p>
+    <form action="{{ url_for('parking.add_location') }}" method="POST">
+      <div class="field">
+        <label for="loc-name">Location Name</label>
+        <input type="text" id="loc-name" name="name" placeholder="e.g. Main Terminal, South Garage" required>
+      </div>
+      
+      <div class="field" style="margin-bottom: 0.5rem;">
+        <label>Allowed Vehicles &amp; Tariffs</label>
+      </div>
+      
+      <div style="display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">
+        <div style="border: 1px solid var(--border-soft); padding: 0.5rem; border-radius: var(--radius-sm); flex: 1; min-width: 130px; display: flex; flex-direction: column; gap: 0.25rem;">
+          <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
+            <input type="checkbox" name="allowed_four_wheeler" value="1" checked> Four-Wheeler
+          </label>
+          <input type="number" name="rate_four_wheeler" step="0.01" placeholder="₹ Rate/hr" value="50.00" style="font-size: 0.8rem; padding: 0.25rem 0.5rem; margin-top: 0.25rem;" required>
+        </div>
+        
+        <div style="border: 1px solid var(--border-soft); padding: 0.5rem; border-radius: var(--radius-sm); flex: 1; min-width: 130px; display: flex; flex-direction: column; gap: 0.25rem;">
+          <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
+            <input type="checkbox" name="allowed_two_wheeler" value="1" checked> Two-Wheeler
+          </label>
+          <input type="number" name="rate_two_wheeler" step="0.01" placeholder="₹ Rate/hr" value="20.00" style="font-size: 0.8rem; padding: 0.25rem 0.5rem; margin-top: 0.25rem;" required>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-sm" style="width: 100%;">Create Location</button>
+    </form>
+  </div>
+
+  <!-- Create Parking Area Card -->
+  <div class="card">
+    <h4>2. Create Parking Area</h4>
+    <p style="margin-bottom: 1rem; font-size: 0.82rem; color: var(--text-muted);">Add parking sections under a location.</p>
+    <form action="{{ url_for('parking.add_area') }}" method="POST">
+      <div class="field">
+        <label for="setup-area-location">Location</label>
+        <select id="setup-area-location" name="location_id" required>
+          <option value="" disabled selected>-- Select Location --</option>
+          {% for loc in locations %}
+            <option value="{{ loc.LocationId }}">{{ loc.Name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="area-name">Parking Area Name</label>
+        <input type="text" id="area-name" name="name" placeholder="e.g. Basement A, Ground Floor" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm" style="width: 100%; margin-top: 0.5rem;">Create Area</button>
+    </form>
+  </div>
+
+  <!-- Generate Slots Card -->
+  <div class="card">
+    <h4>3. Generate Slots</h4>
+    <p style="margin-bottom: 1rem; font-size: 0.82rem; color: var(--text-muted);">Generate slots for a vehicle category in an area.</p>
+    <form action="{{ url_for('parking.generate_slots') }}" method="POST">
+      <div class="field">
+        <label for="setup-spot-location">Location</label>
+        <select id="setup-spot-location" required>
+          <option value="" disabled selected>-- Select Location --</option>
+          {% for loc in locations %}
+            <option value="{{ loc.LocationId }}">{{ loc.Name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="setup-spot-area">Parking Area</label>
+        <select id="setup-spot-area" name="area_id" required disabled>
+          <option value="" disabled selected>-- Select Area --</option>
+        </select>
+      </div>
+      <div class="field" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+        <div>
+          <label for="setup-spot-type">Vehicle Category</label>
+          <select id="setup-spot-type" name="vehicle_type" required>
+            <option value="Four-Wheeler">Four-Wheeler</option>
+            <option value="Two-Wheeler">Two-Wheeler</option>
+          </select>
+        </div>
+        <div>
+          <label for="setup-spot-prefix">Slot Prefix</label>
+          <input type="text" id="setup-spot-prefix" name="prefix" placeholder="e.g. FW, TW">
+        </div>
+      </div>
+      <div class="field">
+        <label for="setup-spot-count">Number of Slots</label>
+        <input type="number" id="setup-spot-count" name="count" min="1" max="50" placeholder="e.g. 5" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm" style="width: 100%;">Generate Slots</button>
+    </form>
+  </div>
+</div>
+
+<!-- Real-Time Slot Status Grid & Booking Section -->
+<div class="realtime-section">
+  <h3>Real-Time Slot Booking &amp; Status</h3>
+  <p style="margin-bottom: 1.25rem; font-size: 0.88rem; color: var(--text-muted);">Monitor vacant positions, view bookings, and reserve/release slots instantly.</p>
+  
+  <div class="filter-row">
+    <div class="field">
+      <label for="grid-location" style="font-weight: 600;">Filter Location</label>
+      <select id="grid-location">
+        <option value="" disabled selected>-- Select Location --</option>
+        {% for loc in locations %}
+          <option value="{{ loc.LocationId }}">{{ loc.Name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="grid-area" style="font-weight: 600;">Filter Parking Area</label>
+      <select id="grid-area" disabled>
+        <option value="" disabled selected>-- Select Area --</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Vacancy Summary -->
+  <div class="vacancy-summary" id="interactive-vacancy-summary" style="display: none;">
+    <div class="vacancy-item">
+      🚗 Four-Wheeler vacant slots: <span id="vacant-four-count" style="color: var(--accent);">0</span>
+    </div>
+    <div class="vacancy-item">
+      🏍️ Two-Wheeler vacant slots: <span id="vacant-two-count" style="color: var(--accent);">0</span>
+    </div>
+  </div>
+
+  <!-- Interactive Grid Container -->
+  <div class="slots-container" id="interactive-slots-container">
+    <div class="empty-state" style="grid-column: 1/-1;">
+      <div class="icon">&#9879;</div>
+      Please select a Location and Parking Area above to view real-time slot status.
+    </div>
+  </div>
+</div>
+
+
+
+
+<!-- Active Sessions Table -->
+<h3 style="margin-bottom: 0.8rem;">Active Parking Sessions</h3>
+{% if active_sessions %}
+<div class="table-wrap" style="margin-bottom: 2rem;">
+  <table>
+    <thead>
+      <tr>
+        <th>User</th>
+        <th>Vehicle Plate</th>
+        <th>Zone / Spot</th>
+        <th>Parked Since</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in active_sessions %}
+      <tr>
+        <td><strong>{{ s.user.Username }}</strong></td>
+        <td>
+          <div class="plate-chip" style="transform: scale(0.85); transform-origin: left center;">
+            <span class="ind-badge">IND</span>
+            <span class="plate-text">{{ s.VehicleNumber }}</span>
+          </div>
+        </td>
+        <td>
+          <strong>{% if s.spot.area %}{{ s.spot.area.location.Name }} - {{ s.spot.area.Name }}{% else %}{{ s.spot.zone.Name }}{% endif %}</strong>
+          <span style="color: var(--accent); margin-left: 0.4rem; font-family: var(--font-mono);">{{ s.spot.SpotNumber }}</span>
+        </td>
+        <td class="muted">{{ s.CheckInTime.strftime('%d %b %Y, %H:%M') }}</td>
+        <td>
+          <form action="{{ url_for('parking.check_out', session_id=s.SessionId) }}" method="POST" style="margin:0;">
+            <button type="submit" class="btn btn-secondary btn-sm" style="color: var(--bad); border-color: var(--bad-bg); background: var(--bad-bg);">
+              Force Check-out
+            </button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="table-wrap" style="margin-bottom: 2rem;">
+  <div class="empty-state">
+    <div class="icon">&#9940;</div>
+    No vehicles currently parked.
+  </div>
+</div>
+{% endif %}
+
+<!-- Completed Sessions & Billing History Table -->
+<h3 style="margin-bottom: 0.8rem; margin-top: 2.5rem;">Completed Parking Sessions &amp; Billing History</h3>
+{% if completed_sessions %}
+<div class="table-wrap" style="margin-bottom: 2.5rem;">
+  <table>
+    <thead>
+      <tr>
+        <th>User</th>
+        <th>Vehicle Plate</th>
+        <th>Zone / Spot</th>
+        <th>Duration</th>
+        <th>Fee Charged</th>
+        <th>Payment Details</th>
+        <th>Operation Controls</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in completed_sessions %}
+      <tr>
+        <td><strong>{{ s.user.Username }}</strong></td>
+        <td>
+          <div class="plate-chip" style="transform: scale(0.85); transform-origin: left center;">
+            <span class="ind-badge">IND</span>
+            <span class="plate-text">{{ s.VehicleNumber }}</span>
+          </div>
+        </td>
+        <td>
+          <strong>{% if s.spot.area %}{{ s.spot.area.location.Name }} - {{ s.spot.area.Name }}{% else %}{{ s.spot.zone.Name }}{% endif %}</strong>
+          <span style="color: var(--accent); margin-left: 0.4rem; font-family: var(--font-mono);">{{ s.spot.SpotNumber }}</span>
+        </td>
+        <td class="muted">
+          {{ s.CheckInTime.strftime('%d %b, %H:%M') }} to {{ s.CheckOutTime.strftime('%d %b, %H:%M') }}
+          {% set duration = s.CheckOutTime - s.CheckInTime %}
+          {% set hrs = (duration.total_seconds() / 3600.0)|round(1, 'common') %}
+          <div style="font-size: 0.72rem; color: var(--text-faint);">({{ hrs }} hr(s))</div>
+        </td>
+        <td style="color: var(--text); font-family: var(--font-mono); font-weight: 600;">
+          ₹{{ "{:.2f}".format(s.FeeCharged or 0.0) }}
+        </td>
+        <td>
+          <div style="font-size: 0.85rem; color: var(--text); font-weight: 500;">
+            {{ s.PaymentMode or 'In Hand Cash' }}
+          </div>
+          <div style="margin-top: 0.25rem;">
+            {% if s.PaymentStatus == 'Paid' %}
+              <span class="badge" style="background: var(--good-bg); color: var(--good); padding: 0.15rem 0.4rem; font-size: 0.72rem; display: inline-block;">Paid</span>
+            {% else %}
+              <span class="badge" style="background: var(--bad-bg); color: var(--bad); padding: 0.15rem 0.4rem; font-size: 0.72rem; display: inline-block;">Unpaid</span>
+            {% endif %}
+          </div>
+        </td>
+        <td>
+          {% if s.PaymentStatus != 'Paid' %}
+            <form action="{{ url_for('parking.mark_session_paid', session_id=s.SessionId) }}" method="POST" style="margin: 0;">
+              <button type="submit" class="btn btn-secondary btn-sm" style="border-color: var(--good); color: var(--good); padding: 0.25rem 0.5rem; font-size: 0.8rem; font-weight: 600;">
+                Mark Paid
+              </button>
+            </form>
+          {% else %}
+            <span class="muted">-</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="table-wrap" style="margin-bottom: 2.5rem;">
+  <div class="empty-state">
+    No completed parking session billing records.
+  </div>
+</div>
+{% endif %}
+
+<style>
+/* Hierarchical Forms & Grid Styling */
+.setup-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.realtime-section {
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  align-items: flex-end;
+}
+
+.filter-row .field {
+  margin-bottom: 0;
+  flex: 1;
+  min-width: 200px;
+}
+
+.vacancy-summary {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  border-left: 4px solid var(--accent);
+}
+
+.vacancy-item {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.slots-container {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .slots-container {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.slot-category-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 1.25rem;
+}
+
+.slot-category-card h4 {
+  margin-top: 0;
+  margin-bottom: 1rem;
+  font-size: 1rem;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-soft);
+  padding-bottom: 0.5rem;
+  display: flex;
+  justify-content: space-between;
+}
+
+.slots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 0.75rem;
+}
+
+.slot-box {
+  padding: 0.75rem;
+  border-radius: var(--radius-sm);
+  text-align: center;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+  overflow: hidden;
+  border: 2px solid transparent;
+}
+
+.slot-box:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.slot-vacant {
+  background: rgba(46, 204, 113, 0.15);
+  color: #2ecc71;
+  border-color: rgba(46, 204, 113, 0.3);
+}
+
+.slot-vacant:hover {
+  background: rgba(46, 204, 113, 0.25);
+  border-color: #2ecc71;
+}
+
+.slot-booked {
+  background: rgba(231, 76, 60, 0.15);
+  color: #e74c3c;
+  border-color: rgba(231, 76, 60, 0.3);
+}
+
+.slot-booked:hover {
+  background: rgba(231, 76, 60, 0.25);
+  border-color: #e74c3c;
+}
+
+.slot-box .spot-num {
+  font-size: 0.95rem;
+  margin-bottom: 0.25rem;
+  font-family: var(--font-mono);
+}
+
+.slot-box .spot-status {
+  font-size: 0.7rem;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.slot-box .plate-num {
+  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  background: var(--surface);
+  color: var(--text);
+  padding: 0.1rem 0.3rem;
+  border-radius: 2px;
+  display: inline-block;
+  margin-top: 0.25rem;
+  border: 1px solid var(--border-soft);
+}
+
+.slot-box .timer {
+  font-size: 0.7rem;
+  font-family: var(--font-mono);
+  margin-top: 0.25rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* Modal Styling */
+.modal {
+  position: fixed;
+  z-index: 1000;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.3s ease;
+}
+
+.modal-content {
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  width: 90%;
+  max-width: 450px;
+  padding: 2rem;
+  position: relative;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  animation: modalSlide 0.3s ease;
+}
+
+@keyframes modalSlide {
+  from { transform: translateY(-30px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.close-btn {
+  position: absolute;
+  top: 1rem;
+  right: 1.25rem;
+  font-size: 1.75rem;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: color 0.2s;
+}
+
+.close-btn:hover {
+  color: var(--text);
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  let parkingData = { locations: [] };
+  let selectedLocationId = null;
+  let selectedAreaId = null;
+
+  // Cache DOM elements
+  const locSelectSetupArea = document.getElementById("setup-area-location");
+  const locSelectSetupSpot = document.getElementById("setup-spot-location");
+  const areaSelectSetupSpot = document.getElementById("setup-spot-area");
+  
+  const locSelectGrid = document.getElementById("grid-location");
+  const areaSelectGrid = document.getElementById("grid-area");
+
+  // Dynamic dropdowns setup
+  function updateAreaDropdown(locSelect, areaSelect) {
+    const locId = parseInt(locSelect.value);
+    areaSelect.innerHTML = '<option value="" disabled selected>-- Select Area --</option>';
+    
+    if (!locId) {
+      areaSelect.disabled = true;
+      return;
+    }
+    
+    const location = parkingData.locations.find(l => l.id === locId);
+    if (location && location.areas.length > 0) {
+      location.areas.forEach(area => {
+        const opt = document.createElement("option");
+        opt.value = area.id;
+        opt.textContent = area.name;
+        areaSelect.appendChild(opt);
+      });
+      areaSelect.disabled = false;
+    } else {
+      areaSelect.disabled = true;
+      const opt = areaSelect.querySelector("option");
+      if (opt) opt.textContent = "No areas defined";
+    }
+  }
+
+  // Bind location selections
+  if (locSelectSetupSpot && areaSelectSetupSpot) {
+    locSelectSetupSpot.addEventListener("change", function() {
+      updateAreaDropdown(locSelectSetupSpot, areaSelectSetupSpot);
+    });
+  }
+
+  if (locSelectGrid && areaSelectGrid) {
+    locSelectGrid.addEventListener("change", function() {
+      selectedLocationId = parseInt(locSelectGrid.value);
+      updateAreaDropdown(locSelectGrid, areaSelectGrid);
+      selectedAreaId = null;
+      renderSlotsGrid();
+    });
+
+    areaSelectGrid.addEventListener("change", function() {
+      selectedAreaId = parseInt(areaSelectGrid.value);
+      renderSlotsGrid();
+    });
+  }
+
+  // Load and refresh data
+  async function fetchStatus() {
+    try {
+      const response = await fetch("{{ url_for('parking.get_parking_status') }}");
+      if (!response.ok) throw new Error("API error");
+      parkingData = await response.json();
+      
+      // Update dropdown options if they are empty
+      updateDropdownOptions();
+      
+      // Re-render grid to update status
+      renderSlotsGrid();
+    } catch (err) {
+      console.error("Error fetching parking status:", err);
+    }
+  }
+
+  function updateDropdownOptions() {
+    // Populate locations if empty or count changed
+    [locSelectSetupArea, locSelectSetupSpot, locSelectGrid].forEach(select => {
+      if (select) {
+        const prevVal = select.value;
+        select.innerHTML = select.options[0].outerHTML;
+        
+        parkingData.locations.forEach(loc => {
+          const opt = document.createElement("option");
+          opt.value = loc.id;
+          opt.textContent = loc.name;
+          if (loc.id.toString() === prevVal) {
+            opt.selected = true;
+          }
+          select.appendChild(opt);
+        });
+      }
+    });
+  }
+
+  // Render slots grid
+  function renderSlotsGrid() {
+    const container = document.getElementById("interactive-slots-container");
+    const summary = document.getElementById("interactive-vacancy-summary");
+    
+    if (!container || !summary) return;
+
+    if (!selectedLocationId || !selectedAreaId) {
+      summary.style.display = "none";
+      container.innerHTML = `
+        <div class="empty-state" style="grid-column: 1/-1;">
+          <div class="icon">&#9879;</div>
+          Please select a Location and Parking Area above to view real-time slot status.
+        </div>
+      `;
+      return;
+    }
+
+    const location = parkingData.locations.find(l => l.id === selectedLocationId);
+    if (!location) return;
+    const area = location.areas.find(a => a.id === selectedAreaId);
+    if (!area) return;
+
+    // Show vacancy summary
+    summary.style.display = "flex";
+    document.getElementById("vacant-four-count").textContent = `${area.vacant_four} / ${area.total_four}`;
+    document.getElementById("vacant-two-count").textContent = `${area.vacant_two} / ${area.total_two}`;
+
+    if (area.spots.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state" style="grid-column: 1/-1;">
+          <div class="icon">&#9940;</div>
+          No slots generated for this area yet. Use the form above to generate slots.
+        </div>
+      `;
+      return;
+    }
+
+    // Separate slots by vehicle type
+    const fourWheelers = area.spots.filter(s => s.vehicle_type === "Four-Wheeler");
+    const twoWheelers = area.spots.filter(s => s.vehicle_type === "Two-Wheeler");
+
+    let html = "";
+
+    // Render Four-Wheelers
+    html += `
+      <div class="slot-category-card">
+        <h4>
+          <span>Four-Wheelers (Cars)</span>
+          <span style="font-size: 0.8rem; font-weight: normal; color: var(--text-muted);">Vacant: ${area.vacant_four} / ${area.total_four}</span>
+        </h4>
+        <div class="slots-grid">
+    `;
+    if (fourWheelers.length > 0) {
+      fourWheelers.forEach(s => {
+        html += renderSpotHtml(s);
+      });
+    } else {
+      html += `<p style="grid-column: 1/-1; text-align: center; color: var(--text-muted); font-size: 0.88rem; margin: 1rem 0;">No four-wheeler slots.</p>`;
+    }
+    html += `
+        </div>
+      </div>
+    `;
+
+    // Render Two-Wheelers
+    html += `
+      <div class="slot-category-card">
+        <h4>
+          <span>Two-Wheelers (Bikes)</span>
+          <span style="font-size: 0.8rem; font-weight: normal; color: var(--text-muted);">Vacant: ${area.vacant_two} / ${area.total_two}</span>
+        </h4>
+        <div class="slots-grid">
+    `;
+    if (twoWheelers.length > 0) {
+      twoWheelers.forEach(s => {
+        html += renderSpotHtml(s);
+      });
+    } else {
+      html += `<p style="grid-column: 1/-1; text-align: center; color: var(--text-muted); font-size: 0.88rem; margin: 1rem 0;">No two-wheeler slots.</p>`;
+    }
+    html += `
+        </div>
+      </div>
+    `;
+
+    container.innerHTML = html;
+  }
+
+  function renderSpotHtml(spot) {
+    if (spot.is_occupied) {
+      let timerHtml = "";
+      if (spot.expires_in_seconds !== null) {
+        const mins = Math.floor(spot.expires_in_seconds / 60);
+        const secs = spot.expires_in_seconds % 60;
+        const timeStr = String(mins).padStart(2, '0') + ":" + String(secs).padStart(2, '0');
+        timerHtml = `<div class="timer" data-expires-sec="${spot.expires_in_seconds}">Expires in: ${timeStr}</div>`;
+      }
+      
+      return `
+        <div class="slot-box slot-booked" onclick="openReleaseAction(${spot.id}, '${spot.number}', '${spot.vehicle_number}', '${spot.user}')">
+          <div class="spot-num">${spot.number}</div>
+          <div class="spot-status">Booked</div>
+          <div class="plate-num">${spot.vehicle_number}</div>
+          ${timerHtml}
+        </div>
+      `;
+    } else {
+      return `
+        <div class="slot-box slot-vacant" style="cursor: default;">
+          <div class="spot-num">${spot.number}</div>
+          <div class="spot-status">Vacant</div>
+        </div>
+      `;
+    }
+  }
+
+  window.openReleaseAction = function(spotId, spotNum, vehicleNum, userName) {
+    if (confirm(`Do you want to release Spot ${spotNum} currently booked by ${userName} (Plate: ${vehicleNum})?`)) {
+      const form = document.createElement("form");
+      form.method = "POST";
+      form.action = `/admin/parking/release-slot/${spotId}`;
+      document.body.appendChild(form);
+      form.submit();
+    }
+  };
+
+  // Local timer countdown loop
+  setInterval(function() {
+    const timers = document.querySelectorAll(".slot-box .timer");
+    timers.forEach(t => {
+      let sec = parseInt(t.getAttribute("data-expires-sec"));
+      if (sec > 0) {
+        sec--;
+        t.setAttribute("data-expires-sec", sec);
+        const mins = Math.floor(sec / 60);
+        const secs = sec % 60;
+        t.textContent = `Expires in: ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      } else if (sec === 0) {
+        fetchStatus();
+      }
+    });
+  }, 1000);
+
+  // Auto refresh from server every 5 seconds
+  setInterval(fetchStatus, 5000);
+
+  // Initial load
+  fetchStatus();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Alerts - RoadSentinel AI{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Admin</div>
+  <h1>Alerts</h1>
+  <p>Auto-generated when a blacklisted vehicle reappears or a high-severity road damage is detected.</p>
+</div>
+
+{% if alerts %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Type</th><th>Message</th><th>When</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for a in alerts %}
+      <tr>
+        <td><span class="badge badge-{{ 'admin' if a.AlertType == 'Vehicle' else 'user' }}">{{ a.AlertType }}</span></td>
+        <td>{{ a.AlertMessage }}</td>
+        <td class="muted">{{ a.AlertDate.strftime('%d %b %Y, %H:%M') }}</td>
+        <td>
+          {% if a.IsResolved %}
+            <span class="badge" style="background:var(--good-bg); color:var(--good);">Resolved</span>
+          {% else %}
+            <span class="badge" style="background:var(--bad-bg); color:var(--bad);">Open</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if not a.IsResolved %}
+          <form method="POST" action="{{ url_for('admin.resolve_alert', alert_id=a.AlertId) }}">
+            <button type="submit" class="btn btn-secondary btn-sm">Mark resolved</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="table-wrap">
+  <div class="empty-state">No alerts have been triggered yet.</div>
+</div>
+{% endif %}
+{% endblock %}

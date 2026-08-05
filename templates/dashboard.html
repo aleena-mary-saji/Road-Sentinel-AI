@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - RoadSentinel AI{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Overview</div>
+  <h1>Welcome, {{ current_user.Username }}</h1>
+  <p>Capture a vehicle plate or a road damage photo, and it'll show up here.</p>
+</div>
+
+<div class="stat-row">
+  <div class="stat-card">
+    <div class="num">{{ vehicle_count }}</div>
+    <div class="label">Vehicles scanned</div>
+  </div>
+  <div class="stat-card">
+    <div class="num">{{ road_count }}</div>
+    <div class="label">Road damages reported</div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:1.5rem;">
+  <h3>Quick actions</h3>
+  <div style="display:flex; gap:0.6rem; margin-top:0.8rem;">
+    <a href="{{ url_for('main.capture') }}" class="btn btn-primary" style="width:auto;">Capture / Upload</a>
+    <a href="{{ url_for('main.history') }}" class="btn btn-secondary">View history</a>
+  </div>
+</div>
+
+<h3 style="margin-bottom:0.8rem;">Recent uploads</h3>
+{% if recent_images %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Type</th><th>Status</th><th>When</th></tr>
+    </thead>
+    <tbody>
+      {% for img in recent_images %}
+      <tr>
+        <td><span class="badge badge-{{ 'camera' if img.ImageType == 'vehicle' else 'upload' }}">{{ img.ImageType }}</span></td>
+        <td class="muted">{{ img.ProcessStatus }}</td>
+        <td class="muted">{{ img.UploadDate.strftime('%d %b %Y, %H:%M') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="table-wrap">
+  <div class="empty-state">
+    <div class="icon">&#128247;</div>
+    Nothing uploaded yet. Head to Capture / Upload to get started.
+  </div>
+</div>
+{% endif %}
+{% endblock %}

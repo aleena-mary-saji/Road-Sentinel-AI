@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Admin Overview - RoadSentinel AI{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Admin</div>
+  <h1>System overview</h1>
+</div>
+
+<div class="stat-row">
+  <div class="stat-card">
+    <div class="num">{{ user_count }}</div>
+    <div class="label">Registered users</div>
+  </div>
+  <div class="stat-card">
+    <div class="num">{{ vehicle_count }}</div>
+    <div class="label">Vehicles scanned</div>
+  </div>
+  <div class="stat-card">
+    <div class="num">{{ damage_count }}</div>
+    <div class="label">Road damages logged</div>
+  </div>
+  <div class="stat-card">
+    <div class="num" style="color: {{ 'var(--bad)' if open_alerts else 'var(--accent)' }};">{{ open_alerts }}</div>
+    <div class="label">Open alerts</div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:1.5rem;">
+  <h3>Manage</h3>
+  <div style="display:flex; gap:0.6rem; margin-top:0.8rem; flex-wrap:wrap;">
+    <a href="{{ url_for('admin.users') }}" class="btn btn-secondary">Manage users</a>
+    <a href="{{ url_for('admin.vehicles') }}" class="btn btn-secondary">Vehicle recognitions</a>
+    <a href="{{ url_for('admin.damages') }}" class="btn btn-secondary">Road damages</a>
+    <a href="{{ url_for('admin.alerts') }}" class="btn btn-secondary">Alerts</a>
+    <a href="{{ url_for('admin.reports') }}" class="btn btn-secondary">Reports</a>
+  </div>
+</div>
+
+<h3 style="margin-bottom:0.8rem;">Recent alerts</h3>
+{% if recent_alerts %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Type</th><th>Message</th><th>When</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for a in recent_alerts %}
+      <tr>
+        <td><span class="badge badge-{{ 'admin' if a.AlertType == 'Vehicle' else 'user' }}">{{ a.AlertType }}</span></td>
+        <td>{{ a.AlertMessage }}</td>
+        <td class="muted">{{ a.AlertDate.strftime('%d %b %Y, %H:%M') }}</td>
+        <td>{% if a.IsResolved %}<span class="badge" style="background:var(--good-bg); color:var(--good);">Resolved</span>{% else %}<span class="badge" style="background:var(--bad-bg); color:var(--bad);">Open</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="table-wrap">
+  <div class="empty-state">No alerts yet.</div>
+</div>
+{% endif %}
+{% endblock %}

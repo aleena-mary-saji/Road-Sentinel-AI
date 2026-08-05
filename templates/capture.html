@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Capture - RoadSentinel AI{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Image capture</div>
+  <h1>Capture or upload a photo</h1>
+  <p>Choose what you're scanning, then use your camera or upload an existing photo.</p>
+</div>
+
+<div class="mode-toggle" style="margin-bottom:1.5rem;">
+  <button type="button" class="mode-btn active" id="mode-btn-plate" onclick="setMode('plate')">
+    Vehicle Plate
+  </button>
+  <button type="button" class="mode-btn" id="mode-btn-damage" onclick="setMode('damage')">
+    Road Damage
+  </button>
+</div>
+
+<div id="gps-section" class="card" style="display:none; margin-bottom:1.5rem;">
+  <h3>Location</h3>
+  <p id="gps-status" style="margin-top:0.4rem;">Location hasn't been captured yet.</p>
+  <button type="button" class="btn btn-secondary" id="gps-capture-btn" onclick="captureLocation()">
+    Use my current location
+  </button>
+</div>
+
+<div class="capture-grid">
+  <div class="card">
+    <h3>Camera</h3>
+    <div class="camera-frame" style="margin-top:0.8rem;">
+      <video id="camera-video" autoplay playsinline style="display:none;"></video>
+      <canvas id="camera-canvas"></canvas>
+      <div class="scan-line"></div>
+    </div>
+    <p id="camera-status" style="margin-top:0.6rem; font-size:0.85rem;">Camera is off.</p>
+
+    <form id="camera-form" method="POST" action="{{ url_for('main.upload') }}">
+      <input type="hidden" name="mode" id="camera-mode" value="plate">
+      <input type="hidden" name="latitude" id="camera-latitude">
+      <input type="hidden" name="longitude" id="camera-longitude">
+      <input type="hidden" name="image_data" id="camera-image-data">
+      <div class="camera-controls">
+        <button type="button" id="camera-start" class="btn btn-secondary">Turn on camera</button>
+        <button type="button" id="camera-stop" class="btn btn-secondary" style="background: var(--surface-2); border: 1px solid var(--border);" hidden>Turn off camera</button>
+        <button type="button" id="camera-capture" class="btn btn-primary" hidden>Capture photo</button>
+        <button type="button" id="camera-retake" class="btn btn-secondary" hidden>Retake</button>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" style="margin-top:0.8rem;">Analyze photo</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Upload from system</h3>
+    <form id="upload-form" method="POST" action="{{ url_for('main.upload') }}" enctype="multipart/form-data" style="margin-top:0.8rem;">
+      <input type="hidden" name="mode" id="upload-mode" value="plate">
+      <input type="hidden" name="latitude" id="upload-latitude">
+      <input type="hidden" name="longitude" id="upload-longitude">
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="file-input" name="file" accept=".jpg,.jpeg,.png">
+        <div id="dropzone-prompt">Click or drag a JPG / PNG photo here</div>
+        <img id="file-preview" class="preview" style="display:none;">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block" style="margin-top:1rem;">Analyze photo</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let currentMode = "plate";
+  let capturedLat = null;
+  let capturedLon = null;
+
+  function setMode(mode) {
+    currentMode = mode;
+    document.getElementById("camera-mode").value = mode;
+    document.getElementById("upload-mode").value = mode;
+
+    document.getElementById("mode-btn-plate").classList.toggle("active", mode === "plate");
+    document.getElementById("mode-btn-damage").classList.toggle("active", mode === "damage");
+    document.getElementById("gps-section").style.display = mode === "damage" ? "block" : "none";
+  }
+
+  function captureLocation() {
+    const status = document.getElementById("gps-status");
+    if (!navigator.geolocation) {
+      status.textContent = "Geolocation isn't supported by this browser.";
+      return;
+    }
+    status.textContent = "Requesting location...";
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        capturedLat = pos.coords.latitude.toFixed(6);
+        capturedLon = pos.coords.longitude.toFixed(6);
+        document.getElementById("camera-latitude").value = capturedLat;
+        document.getElementById("camera-longitude").value = capturedLon;
+        document.getElementById("upload-latitude").value = capturedLat;
+        document.getElementById("upload-longitude").value = capturedLon;
+        status.textContent = `Location captured: ${capturedLat}, ${capturedLon}`;
+      },
+      () => {
+        status.textContent = "Couldn't get your location - check browser permissions. You can still submit without it.";
+      }
+    );
+  }
+</script>
+{% endblock %}

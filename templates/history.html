@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}History - RoadSentinel AI{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Records</div>
+  <h1>Your history</h1>
+  <p>Every photo you've submitted, most recent first.</p>
+</div>
+
+{% if images %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Type</th><th>Result</th><th>Status</th><th>When</th></tr>
+    </thead>
+    <tbody>
+      {% for img in images %}
+      <tr>
+        <td><span class="badge badge-{{ 'camera' if img.ImageType == 'vehicle' else 'upload' }}">{{ img.ImageType }}</span></td>
+        <td>
+          {% if img.ImageType == 'vehicle' %}
+            {% for plate in img.plates %}
+              {% for v in plate.recognitions %}
+                <span class="plate-chip"><span class="ind-badge">IND</span><span class="plate-text">{{ v.VehicleNumber }}</span></span>
+              {% endfor %}
+            {% else %}
+              <span class="muted">No plate detected</span>
+            {% endfor %}
+          {% else %}
+            {% for d in img.damages %}
+              <span class="badge" style="background: {{ 'var(--bad-bg)' if d.Severity == 'High' else 'var(--surface-2)' }}; color: {{ 'var(--bad)' if d.Severity == 'High' else 'var(--text-muted)' }};">{{ d.DamageType }} &middot; {{ d.Severity }}</span>
+            {% else %}
+              <span class="muted">No damage detected</span>
+            {% endfor %}
+          {% endif %}
+        </td>
+        <td class="muted">{{ img.ProcessStatus }}</td>
+        <td class="muted">{{ img.UploadDate.strftime('%d %b %Y, %H:%M') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="table-wrap">
+  <div class="empty-state">
+    <div class="icon">&#128247;</div>
+    No records yet. <a href="{{ url_for('main.capture') }}">Capture your first photo</a>.
+  </div>
+</div>
+{% endif %}
+{% endblock %}

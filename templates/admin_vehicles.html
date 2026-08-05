@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Vehicles - RoadSentinel AI{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Admin</div>
+  <h1>Vehicle recognitions</h1>
+  <p>Every plate read across all users. Blacklisting a vehicle here auto-flags it again if it's seen in the future.</p>
+</div>
+
+{% if records %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Plate</th><th>Confidence</th><th>Status</th><th>Detected</th><th>Blacklist</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for v in records %}
+      <tr>
+        <td><span class="plate-chip"><span class="ind-badge">IND</span><span class="plate-text">{{ v.VehicleNumber }}</span></span></td>
+        <td class="muted">{{ "%.0f"|format((v.OCRConfidence or 0) * 100) }}%</td>
+        <td class="muted">{{ v.Status }}</td>
+        <td class="muted">{{ v.EntryTime.strftime('%d %b %Y, %H:%M') if v.EntryTime else '-' }}</td>
+        <td>
+          {% if v.IsBlacklisted %}
+            <span class="badge" style="background:var(--bad-bg); color:var(--bad);">Blacklisted</span>
+          {% else %}
+            <span class="badge badge-user">Clear</span>
+          {% endif %}
+        </td>
+        <td>
+          <form method="POST" action="{{ url_for('admin.toggle_blacklist', vehicle_id=v.VehicleId) }}">
+            <button type="submit" class="btn btn-sm {{ 'btn-secondary' if v.IsBlacklisted else 'btn-danger' }}">
+              {{ 'Clear' if v.IsBlacklisted else 'Blacklist' }}
+            </button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="table-wrap">
+  <div class="empty-state">No vehicles scanned yet.</div>
+</div>
+{% endif %}
+{% endblock %}

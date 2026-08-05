@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Manage Users - RoadSentinel AI{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Admin</div>
+  <h1>Users</h1>
+  <p>Promote, demote, suspend, or remove accounts.</p>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Username</th><th>Email</th><th>Phone</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>{{ u.Username }}</td>
+        <td class="muted">{{ u.Email }}</td>
+        <td class="muted">{{ u.Phone or '-' }}</td>
+        <td><span class="badge badge-{{ 'admin' if u.is_admin else 'user' }}">{{ u.Role }}</span></td>
+        <td>
+          {% if u.is_active_account %}
+            <span class="badge" style="background:var(--good-bg); color:var(--good);">Active</span>
+          {% else %}
+            <span class="badge" style="background:var(--bad-bg); color:var(--bad);">Inactive</span>
+          {% endif %}
+        </td>
+        <td class="muted">{{ u.CreatedDate.strftime('%d %b %Y') }}</td>
+        <td>
+          {% if u.UserId != current_user.UserId %}
+          <form method="POST" action="{{ url_for('admin.toggle_role', user_id=u.UserId) }}" style="display:inline;">
+            <button type="submit" class="btn btn-secondary btn-sm">{{ 'Demote' if u.is_admin else 'Make admin' }}</button>
+          </form>
+          <form method="POST" action="{{ url_for('admin.toggle_status', user_id=u.UserId) }}" style="display:inline;">
+            <button type="submit" class="btn btn-secondary btn-sm">{{ 'Suspend' if u.is_active_account else 'Reactivate' }}</button>
+          </form>
+          <form method="POST" action="{{ url_for('admin.delete_user', user_id=u.UserId) }}" style="display:inline;" onsubmit="return confirm('Delete {{ u.Username }}? This also deletes their records.');">
+            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+          </form>
+          {% else %}
+          <span class="muted">You</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

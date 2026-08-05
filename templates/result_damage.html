@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Result - RoadSentinel AI{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Detection result</div>
+  <h1>Road damage report</h1>
+</div>
+
+<div class="card">
+  <img src="{{ url_for('static', filename='uploads/' ~ annotated_image) }}" class="result-image" alt="Annotated detection result">
+
+  {% if damages %}
+  <h3>Detected damage{{ 's' if damages|length > 1 }}</h3>
+  <div class="result-plates">
+    {% for d in damages %}
+    <div class="card" style="padding:0.9rem 1.1rem;">
+      <strong style="color: var(--text);">{{ d.DamageType|capitalize }}</strong>
+      <span class="badge" style="margin-left:0.5rem; background: {{ 'var(--bad-bg)' if d.Severity == 'High' else 'var(--surface-2)' }}; color: {{ 'var(--bad)' if d.Severity == 'High' else 'var(--text-muted)' }};">{{ d.Severity }} severity</span>
+      {% if latitude and longitude %}
+      <div class="muted" style="margin-top:0.4rem; font-size:0.85rem;">
+        Location: {{ latitude }}, {{ longitude }}
+        &middot; <a href="https://maps.google.com/?q={{ latitude }},{{ longitude }}" target="_blank">View on map</a>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <p style="color: var(--good); margin-top:0.8rem;">Saved to your history.</p>
+  {% else %}
+  <div class="empty-state">
+    <div class="icon">&#10067;</div>
+    No road damage was detected in this photo.
+  </div>
+  {% endif %}
+
+  <div style="display:flex; gap:0.6rem; margin-top:1rem;">
+    <a href="{{ url_for('main.capture') }}" class="btn btn-primary" style="width:auto;">Report another</a>
+    <a href="{{ url_for('main.history') }}" class="btn btn-secondary">View history</a>
+  </div>
+</div>
+{% endblock %}

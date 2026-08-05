@@ -1,0 +1,384 @@
+{% extends "base.html" %}
+{% block title %}Vehicle Rentals - RoadSentinel AI{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Services</div>
+  <h1>Vehicle Rental Services</h1>
+  <p>Browse our elite fleet, reserve premium vehicles, and track active rentals.</p>
+</div>
+
+<!-- Personal Rental Dashboard Summary -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
+  <div class="card" style="border: 1px solid var(--border-soft); background: var(--surface); display: flex; align-items: center; gap: 1rem; padding: 1.25rem;">
+    <div style="font-size: 2.2rem; background: var(--good-bg); color: var(--good); width: 50px; height: 50px; border-radius: var(--radius); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: bold;">
+      ₹
+    </div>
+    <div>
+      <div style="font-size: 0.78rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; letter-spacing: 0.05em;">Total Spent</div>
+      <div style="font-family: var(--font-mono); font-size: 1.45rem; font-weight: 700; color: var(--good); margin-top: 0.15rem;">₹{{ "{:.2f}".format(total_spent) }}</div>
+    </div>
+  </div>
+
+  <div class="card" style="border: 1px solid var(--border-soft); background: var(--surface); display: flex; align-items: center; gap: 1rem; padding: 1.25rem;">
+    <div style="font-size: 1.8rem; background: var(--accent-dim); color: var(--accent); width: 50px; height: 50px; border-radius: var(--radius); display: flex; align-items: center; justify-content: center;">
+      🚗
+    </div>
+    <div>
+      <div style="font-size: 0.78rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; letter-spacing: 0.05em;">Active Rentals</div>
+      <div style="font-family: var(--font-display); font-size: 1.45rem; font-weight: 700; color: var(--text); margin-top: 0.15rem;">{{ active_rentals }}</div>
+    </div>
+  </div>
+
+  <div class="card" style="border: 1px solid var(--border-soft); background: var(--surface); display: flex; align-items: center; gap: 1rem; padding: 1.25rem;">
+    <div style="font-size: 1.8rem; background: var(--bad-bg); color: var(--bad); width: 50px; height: 50px; border-radius: var(--radius); display: flex; align-items: center; justify-content: center;">
+      ⏳
+    </div>
+    <div>
+      <div style="font-size: 0.78rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; letter-spacing: 0.05em;">Pending Payments</div>
+      <div style="font-family: var(--font-mono); font-size: 1.45rem; font-weight: 700; color: var(--bad); margin-top: 0.15rem;">₹{{ "{:.2f}".format(pending_payments) }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Fleet Grid -->
+<h3 style="margin-bottom: 0.8rem;">Available Fleet</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
+  {% for v in vehicles %}
+  <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--border-soft); position: relative;">
+    <!-- Status Badge -->
+    <div style="position: absolute; top: 1rem; right: 1rem;">
+      {% if v.Status == 'Available' %}
+        <span class="badge" style="background: var(--good-bg); color: var(--good);">Available</span>
+      {% elif v.Status == 'Rented' %}
+        <span class="badge" style="background: var(--accent-dim); color: var(--accent);">Rented</span>
+      {% else %}
+        <span class="badge" style="background: var(--bad-bg); color: var(--bad);">Maintenance</span>
+      {% endif %}
+    </div>
+
+    <div>
+      <!-- Vehicle Image Display / Fallback -->
+      <div style="height: 120px; background: var(--surface-2); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 1rem; border: 1px solid var(--border);">
+        {% if v.ImageUrl %}
+          <img src="{{ v.ImageUrl }}" alt="{{ v.Make }} {{ v.Model }}" style="width: 100%; height: 100%; object-fit: cover;">
+        {% else %}
+          <div style="font-size: 3rem; color: var(--text-faint);">
+            {% if 'Tesla' in v.Make %}
+              &#9889;
+            {% elif 'Mustang' in v.Model %}
+              &#128014;
+            {% elif 'Jeep' in v.Make %}
+              &#127753;
+            {% else %}
+              &#128663;
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+
+      <h2 style="font-size: 1.25rem; margin-bottom: 0.25rem;">{{ v.Make }} {{ v.Model }}</h2>
+      <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+        Year: {{ v.Year }} | Plate: {{ v.LicensePlate }}
+      </div>
+    </div>
+
+    <div style="margin-top: 1rem; border-top: 1px solid var(--border-soft); padding-top: 1rem; display: flex; align-items: center; justify-content: space-between;">
+      <div>
+        <span style="font-family: var(--font-mono); font-size: 1.3rem; font-weight: 700; color: var(--good);">₹{{ "{:.2f}".format(v.DailyRate) }}</span>
+        <span style="font-size: 0.75rem; color: var(--text-faint); text-transform: uppercase;">/ day</span>
+      </div>
+
+      {% if v.Status == 'Available' %}
+        <button class="btn btn-primary btn-sm select-vehicle-btn" 
+                data-id="{{ v.VehicleId }}" 
+                data-name="{{ v.Make }} {{ v.Model }}" 
+                data-rate="{{ v.DailyRate }}"
+                style="width: auto;">
+          Book Now
+        </button>
+      {% else %}
+        <button class="btn btn-secondary btn-sm" style="width: auto; cursor: not-allowed;" disabled>
+          Unavailable
+        </button>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Booking Form Panel (hidden by default, shown when clicking Book Now) -->
+<div id="booking-panel" class="card" style="display: none; margin-bottom: 2.5rem; border: 1px solid var(--accent);">
+  <h3 style="color: var(--accent);">Complete Your Reservation</h3>
+  <p style="margin-bottom: 1.5rem; font-size: 0.88rem;">You are booking: <strong id="booking-vehicle-name" style="color: var(--text);"></strong></p>
+
+  <form action="{{ url_for('rentals.book_vehicle') }}" method="POST">
+    <input type="hidden" id="booking-vehicle-id" name="vehicle_id">
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem;">
+      <div class="field">
+        <label for="start-date">Start Date</label>
+        <input type="date" id="start-date" name="start_date" min="{{ today }}" required>
+      </div>
+
+      <div class="field">
+        <label for="end-date">End Date</label>
+        <input type="date" id="end-date" name="end_date" min="{{ today }}" required>
+      </div>
+
+      <div class="field">
+        <label>Estimated Summary</label>
+        <div style="background: var(--surface-2); padding: 0.65rem 0.8rem; border-radius: var(--radius-sm); border: 1px solid var(--border); font-family: var(--font-mono); color: var(--good); font-weight: 600;">
+          <span id="booking-days">0</span> day(s) | Total: <span id="booking-total-cost">₹0.00</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Payment Mode selection -->
+    <div class="field" style="margin-bottom: 1.5rem; max-width: 500px;">
+      <label for="payment-mode" style="font-weight: 600;">Payment Mode</label>
+      <select id="payment-mode" name="payment_mode" required style="width: 100%; padding: 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-1); color: var(--text);">
+        <option value="Online">Online Payment (Card/UPI)</option>
+        <option value="COD" selected>Cash on Delivery (COD)</option>
+      </select>
+    </div>
+
+    <!-- Delivery Location selection -->
+    <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1.5rem; max-width: 500px;">
+      <label for="delivery-location" style="font-weight: 600;">Delivery Location</label>
+      <div style="display: flex; gap: 0.5rem;">
+        <input type="text" id="delivery-location" name="delivery_location" placeholder="Enter delivery address" required style="flex: 1;">
+        <button type="button" class="btn btn-secondary" id="get-gps-btn" style="width: auto; padding: 0 1rem; display: flex; align-items: center; gap: 0.4rem;">
+          📍 Get GPS
+        </button>
+      </div>
+      <small style="color: var(--text-muted); font-size: 0.8rem;">Enter the address manually or click 'Get GPS' to fetch your current latitude and longitude coordinates.</small>
+    </div>
+
+    <div style="display: flex; gap: 0.6rem;">
+      <button type="submit" class="btn btn-primary" style="width: auto; min-width: 150px;">Confirm Reservation</button>
+      <button type="button" class="btn btn-secondary" id="cancel-booking-btn" style="width: auto;">Cancel</button>
+    </div>
+  </form>
+</div>
+
+<!-- User Booking History -->
+<h3 style="margin-bottom: 0.8rem;">Your Rental Bookings</h3>
+{% if bookings %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Vehicle</th>
+        <th>Delivery Location</th>
+        <th>Start Date</th>
+        <th>End Date</th>
+        <th>Total Cost</th>
+        <th>Payment Details</th>
+        <th>Booking Date</th>
+        <th>Status &amp; Time Tracking</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in bookings %}
+      <tr>
+        <td>
+          <strong style="color: var(--text);">{{ b.vehicle.Make }} {{ b.vehicle.Model }}</strong>
+          <div style="font-size: 0.75rem; color: var(--text-faint); font-family: var(--font-mono);">Plate: {{ b.vehicle.LicensePlate }}</div>
+        </td>
+        <td class="muted" style="font-size: 0.85rem;">{{ b.DeliveryLocation or 'Main Branch' }}</td>
+        <td class="muted">{{ b.StartDate.strftime('%d %b %Y') }}</td>
+        <td class="muted">{{ b.EndDate.strftime('%d %b %Y') }}</td>
+        <td style="color: var(--good); font-family: var(--font-mono); font-weight: 600;">
+          ₹{{ "{:.2f}".format(b.TotalCost) }}
+        </td>
+        <td>
+          <div style="font-size: 0.85rem; color: var(--text); font-weight: 500;">
+            {{ b.PaymentMode or 'Cash on Delivery' }}
+          </div>
+          <div style="margin-top: 0.25rem;">
+            {% if b.PaymentStatus == 'Paid' %}
+              <span class="badge" style="background: var(--good-bg); color: var(--good); padding: 0.15rem 0.4rem; font-size: 0.72rem; display: inline-block;">Paid</span>
+            {% else %}
+              <span class="badge" style="background: var(--bad-bg); color: var(--bad); padding: 0.15rem 0.4rem; font-size: 0.72rem; display: inline-block;">Unpaid</span>
+            {% endif %}
+          </div>
+        </td>
+        <td class="muted">{{ b.BookingDate.strftime('%d %b %Y, %H:%M') }}</td>
+        <td>
+          {% if b.Status == 'Pending Payment' %}
+            <span class="badge" style="background: var(--bad-bg); color: var(--bad);">Pending Payment</span>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.3rem;">
+              ⚠️ Complete checkout to confirm.
+            </div>
+          {% elif b.Status == 'Reserved' %}
+            <span class="badge" style="background: var(--accent-dim); color: var(--accent);">Reserved</span>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.3rem; font-family: var(--font-sans);">
+              ⏳ {{ b.time_tracking_info.status_text }}
+            </div>
+          {% elif b.Status == 'Active' %}
+            <span class="badge" style="background: var(--plate-blue); color: #fff;">Active</span>
+            <div style="font-size: 0.72rem; color: var(--accent); margin-top: 0.3rem; font-weight: 600; font-family: var(--font-sans);">
+              🚀 {{ b.time_tracking_info.status_text }}
+            </div>
+            <div style="font-size: 0.68rem; color: var(--text-faint); margin-top: 0.1rem;">
+              Handover: {{ b.HandoverTime.strftime('%d %b, %H:%M') if b.HandoverTime else 'N/A' }}
+            </div>
+            <div style="font-size: 0.68rem; color: {% if b.time_tracking_info.overdue %}var(--bad){% else %}var(--good){% endif %}; font-weight: 500; margin-top: 0.1rem;">
+              🕒 {{ b.time_tracking_info.elapsed_text }}
+            </div>
+          {% elif b.Status == 'Completed' %}
+            <span class="badge" style="background: var(--good-bg); color: var(--good);">Completed</span>
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.3rem; font-weight: 600; font-family: var(--font-sans);">
+              ✅ {{ b.time_tracking_info.duration_text }}
+            </div>
+            <div style="font-size: 0.68rem; color: var(--text-faint); margin-top: 0.1rem;">
+              Out: {{ b.HandoverTime.strftime('%d %b, %H:%M') if b.HandoverTime else 'N/A' }}
+            </div>
+            <div style="font-size: 0.68rem; color: var(--text-faint);">
+              In: {{ b.ReturnTime.strftime('%d %b, %H:%M') if b.ReturnTime else 'N/A' }}
+            </div>
+          {% else %}
+            <span class="badge" style="background: var(--bad-bg); color: var(--bad);">Cancelled</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if b.Status == 'Pending Payment' %}
+            <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+              <a href="{{ url_for('rentals.checkout_booking', booking_id=b.BookingId) }}" class="btn btn-primary btn-sm" style="background: var(--good); border-color: var(--good); color: white; padding: 0.25rem 0.5rem; text-align: center; font-size: 0.8rem; font-weight: 600; display: block; width: 100%;">
+                Pay Now
+              </a>
+              <form action="{{ url_for('rentals.cancel_booking', booking_id=b.BookingId) }}" method="POST" style="margin: 0;">
+                <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure you want to cancel this booking?');" style="padding: 0.25rem 0.5rem; width: 100%;">
+                  Cancel
+                </button>
+              </form>
+            </div>
+          {% elif b.Status == 'Reserved' %}
+            <form action="{{ url_for('rentals.cancel_booking', booking_id=b.BookingId) }}" method="POST" style="margin: 0;">
+              <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure you want to cancel this booking?');">
+                Cancel
+              </button>
+            </form>
+          {% else %}
+            <span class="muted">-</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="table-wrap">
+  <div class="empty-state">
+    <div class="icon">&#128198;</div>
+    No bookings recorded yet.
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const selectBtns = document.querySelectorAll(".select-vehicle-btn");
+  const bookingPanel = document.getElementById("booking-panel");
+  const cancelBookingBtn = document.getElementById("cancel-booking-btn");
+  
+  const vehicleIdInput = document.getElementById("booking-vehicle-id");
+  const vehicleNameText = document.getElementById("booking-vehicle-name");
+  
+  const startDateInput = document.getElementById("start-date");
+  const endDateInput = document.getElementById("end-date");
+  const daysText = document.getElementById("booking-days");
+  const costText = document.getElementById("booking-total-cost");
+  
+  let currentDailyRate = 0.0;
+
+  selectBtns.forEach(btn => {
+    btn.addEventListener("click", function() {
+      const vId = this.getAttribute("data-id");
+      const vName = this.getAttribute("data-name");
+      currentDailyRate = parseFloat(this.getAttribute("data-rate"));
+
+      // Set input details
+      vehicleIdInput.value = vId;
+      vehicleNameText.textContent = vName + " (₹" + currentDailyRate.toFixed(2) + "/day)";
+      
+      // Reset dates and costs
+      startDateInput.value = "";
+      endDateInput.value = "";
+      daysText.textContent = "0";
+      costText.textContent = "₹0.00";
+
+      // Show panel & scroll to it
+      bookingPanel.style.display = "block";
+      bookingPanel.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+
+  cancelBookingBtn.addEventListener("click", function() {
+    bookingPanel.style.display = "none";
+  });
+
+  function calculateCost() {
+    const startVal = startDateInput.value;
+    const endVal = endDateInput.value;
+
+    if (startVal && endVal) {
+      const start = new Date(startVal);
+      const end = new Date(endVal);
+
+      if (end >= start) {
+        const diffTime = Math.abs(end - start);
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1; // count same day as 1 day
+        
+        daysText.textContent = diffDays;
+        costText.textContent = "₹" + (diffDays * currentDailyRate).toFixed(2);
+      } else {
+        daysText.textContent = "0";
+        costText.textContent = "₹0.00 (End date must be >= Start date)";
+      }
+    }
+  }
+
+  startDateInput.addEventListener("change", function() {
+    endDateInput.min = startDateInput.value;
+    calculateCost();
+  });
+  
+  endDateInput.addEventListener("change", calculateCost);
+
+  // GPS geolocation fetch logic
+  const getGpsBtn = document.getElementById("get-gps-btn");
+  const deliveryLocationInput = document.getElementById("delivery-location");
+
+  if (getGpsBtn && deliveryLocationInput) {
+    getGpsBtn.addEventListener("click", function() {
+      if (navigator.geolocation) {
+        getGpsBtn.disabled = true;
+        getGpsBtn.textContent = "Fetching...";
+        navigator.geolocation.getCurrentPosition(
+          function(position) {
+            const lat = position.coords.latitude.toFixed(6);
+            const lng = position.coords.longitude.toFixed(6);
+            deliveryLocationInput.value = `Latitude: ${lat}, Longitude: ${lng}`;
+            getGpsBtn.disabled = false;
+            getGpsBtn.textContent = "📍 Get GPS";
+          },
+          function(error) {
+            alert("Error fetching location: " + error.message);
+            getGpsBtn.disabled = false;
+            getGpsBtn.textContent = "📍 Get GPS";
+          }
+        );
+      } else {
+        alert("Geolocation is not supported by your browser.");
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

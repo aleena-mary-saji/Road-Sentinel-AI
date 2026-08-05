@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Reports - RoadSentinel AI{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Admin</div>
+  <h1>Reports</h1>
+  <p>Generate a CSV summary of vehicle, road, or overall system data.</p>
+</div>
+
+<div class="card" style="margin-bottom:1.5rem;">
+  <h3>Generate a new report</h3>
+  <form method="POST" action="{{ url_for('admin.generate_report') }}" style="margin-top:0.8rem;">
+    <div class="field">
+      <label for="report_type">Report type</label>
+      <select id="report_type" name="report_type">
+        <option value="Vehicle">Vehicle recognitions</option>
+        <option value="Road">Road damages</option>
+        <option value="Summary">System summary</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="remarks">Remarks <span style="text-transform:none; font-weight:400;">(optional)</span></label>
+      <input type="text" id="remarks" name="remarks" placeholder="e.g. Weekly report for Ward 5">
+    </div>
+    <button type="submit" class="btn btn-primary" style="width:auto;">Generate report</button>
+  </form>
+</div>
+
+<h3 style="margin-bottom:0.8rem;">Past reports</h3>
+{% if reports %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Type</th><th>Generated</th><th>By</th><th>Remarks</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for r in reports %}
+      <tr>
+        <td>{{ r.ReportType }}</td>
+        <td class="muted">{{ r.GeneratedDate.strftime('%d %b %Y, %H:%M') }}</td>
+        <td class="muted">{{ r.generated_by_user.Username if r.generated_by_user else '-' }}</td>
+        <td class="muted">{{ r.Remarks or '-' }}</td>
+        <td><a href="{{ url_for('admin.download_report', report_id=r.ReportId) }}">Download</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="table-wrap">
+  <div class="empty-state">No reports generated yet.</div>
+</div>
+{% endif %}
+{% endblock %}

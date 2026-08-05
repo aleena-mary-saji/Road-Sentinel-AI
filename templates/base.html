@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}RoadSentinel AI{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  {% if request.endpoint in ['auth.login', 'auth.register'] %}
+    <div class="auth-wrap">
+      <main style="width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+  {% else %}
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <span class="dot"></span>
+          <div>
+            <div style="line-height:1;">RoadSentinel AI</div>
+            <div style="font-family: var(--font-body); font-size: 0.6rem; font-weight: 500; letter-spacing: 0.03em; color: var(--text-faint); text-transform: none; margin-top: 0.15rem;">Plate Recognition &amp; Road Damage Detection</div>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav">
+          {% if current_user.is_authenticated and not current_user.is_admin %}
+            <a href="{{ url_for('main.dashboard') }}" class="{{ 'active' if request.endpoint == 'main.dashboard' }}">Dashboard</a>
+            <a href="{{ url_for('main.capture') }}" class="{{ 'active' if request.endpoint == 'main.capture' }}">Capture / Upload</a>
+            <a href="{{ url_for('main.history') }}" class="{{ 'active' if request.endpoint == 'main.history' }}">History</a>
+            <a href="{{ url_for('parking.user_parking') }}" class="{{ 'active' if request.endpoint == 'parking.user_parking' }}">Parking Management</a>
+            <a href="{{ url_for('rentals.user_rentals') }}" class="{{ 'active' if request.endpoint == 'rentals.user_rentals' }}">Vehicle Rentals</a>
+          {% elif current_user.is_authenticated and current_user.is_admin %}
+            <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if request.endpoint == 'admin.dashboard' }}">Overview</a>
+            <a href="{{ url_for('admin.users') }}" class="{{ 'active' if request.endpoint == 'admin.users' }}">Users</a>
+            <a href="{{ url_for('admin.vehicles') }}" class="{{ 'active' if request.endpoint == 'admin.vehicles' }}">Vehicles</a>
+            <a href="{{ url_for('admin.damages') }}" class="{{ 'active' if request.endpoint == 'admin.damages' }}">Road Damages</a>
+            <a href="{{ url_for('admin.alerts') }}" class="{{ 'active' if request.endpoint == 'admin.alerts' }}">Alerts</a>
+            <a href="{{ url_for('admin.reports') }}" class="{{ 'active' if request.endpoint == 'admin.reports' }}">Reports</a>
+            <a href="{{ url_for('parking.admin_parking') }}" class="{{ 'active' if request.endpoint == 'parking.admin_parking' }}">Parking Overview</a>
+            <a href="{{ url_for('rentals.admin_rentals') }}" class="{{ 'active' if request.endpoint == 'rentals.admin_rentals' }}">Rental Fleet &amp; Bookings</a>
+            <a href="{{ url_for('main.capture') }}" class="{{ 'active' if request.endpoint == 'main.capture' }}">Capture / Upload</a>
+          {% endif %}
+        </nav>
+
+        {% if current_user.is_authenticated %}
+        <div class="sidebar-foot">
+          Signed in as<br><strong style="color: var(--text);">{{ current_user.Username }}</strong>
+          <span class="role-tag">{{ current_user.Role }}</span>
+          <div style="margin-top: 0.75rem;">
+            <a href="{{ url_for('auth.logout') }}">Sign out</a>
+          </div>
+        </div>
+        {% endif %}
+      </aside>
+
+      <main class="main">
+  {% endif %}
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+
+      </main>
+    </div>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
